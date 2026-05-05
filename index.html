@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elevara Studio | Autonomous Outreach OS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg-primary: #0c0e12;
+            --bg-secondary: #141720;
+            --bg-card: #1a1e2a;
+            --accent-gold: #c9a96e;
+            --accent-gold-dim: rgba(201, 169, 110, 0.1);
+            --text-primary: #e8e6e1;
+            --text-secondary: #8a8d96;
+            --border-color: #2a2e3a;
+            --success: #4ade80;
+            --danger: #f87171;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-primary); color: var(--text-primary); }
+        h1, h2, h3, h4 { font-family: 'Playfair Display', serif; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-secondary); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent-gold); }
+        
+        .glass-card {
+            background: linear-gradient(145deg, rgba(26, 30, 42, 0.8), rgba(20, 23, 32, 0.6));
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(10px);
+        }
+        .gold-glow { box-shadow: 0 0 20px rgba(201, 169, 110, 0.15); }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-gold), #a88945);
+            color: #0c0e12;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(201, 169, 110, 0.4); }
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+        .btn-secondary:hover { border-color: var(--accent-gold); color: var(--accent-gold); }
+        
+        .nav-item { transition: all 0.2s ease; border-left: 3px solid transparent; }
+        .nav-item:hover, .nav-item.active { background: var(--accent-gold-dim); border-left-color: var(--accent-gold); color: var(--accent-gold); }
+        
+        .progress-bar { background: var(--bg-primary); height: 6px; border-radius: 3px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent-gold), #e2c992); transition: width 1s ease; }
+        
+        .table-row { border-bottom: 1px solid var(--border-color); transition: background 0.2s; }
+        .table-row:hover { background: rgba(201, 169, 110, 0.05); }
+        
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast {
+            padding: 12px 20px; border-radius: 8px; color: white; font-size: 14px;
+            animation: slideIn 0.3s ease, fadeOut 0.3s ease 2.7s forwards;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .toast-success { background: linear-gradient(135deg, #166534, #14532d); border: 1px solid #22c55e; }
+        .toast-info { background: linear-gradient(135deg, #1e3a5f, #172554); border: 1px solid #3b82f6; }
+        .toast-warn { background: linear-gradient(135deg, #713f12, #78350f); border: 1px solid var(--accent-gold); }
+        
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+        
+        .typing-dot { animation: typing 1.4s infinite; }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-4px); } }
+
+        .pulse-ring { animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
+        @keyframes pulse-ring { 0% { transform: scale(0.8); opacity: 1; } 80%, 100% { transform: scale(1.4); opacity: 0; } }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-[var(--bg-secondary)] flex flex-col border-r border-[var(--border-color)] shrink-0">
+        <div class="p-6 border-b border-[var(--border-color)]">
+            <h2 class="text-2xl font-bold text-[var(--accent-gold)]">Elevara</h2>
+            <p class="text-xs text-[var(--text-secondary)] mt-1 tracking-widest uppercase">Outreach OS v1.0</p>
+        </div>
+        <nav class="flex-1 py-4">
+            <div class="px-4 mb-2 text-xs text-[var(--text-secondary)] uppercase tracking-wider">Command Center</div>
+            <div class="nav-item active px-6 py-3 cursor-pointer flex items-center gap-3 text-sm" data-view="dashboard" onclick="switchView('dashboard')">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+            </div>
+            <div class="px-4 mt-6 mb-2 text-xs text-[var(--text-secondary)] uppercase tracking-wider">Pipeline</div>
+            <div class="nav-item px-6 py-3 cursor-pointer flex items-center gap-3 text-sm" data-view="clay" onclick="switchView('clay')">
+                <i data-lucide="database" class="w-4 h-4"></i> Data Engine (Clay)
+            </div>
+            <div class="nav-item px-6 py-3 cursor-pointer flex items-center gap-3 text-sm" data-view="instantly" onclick="switchView('instantly')">
+                <i data-lucide="mail" class="w-4 h-4"></i> Outreach (Instantly)
+            </div>
+            <div class="nav-item px-6 py-3 cursor-pointer flex items-center gap-3 text-sm" data-view="automations" onclick="switchView('automations')">
+                <i data-lucide="workflow" class="w-4 h-4"></i> Logic (Make.com)
+            </div>
+            <div class="px-4 mt-6 mb-2 text-xs text-[var(--text-secondary)] uppercase tracking-wider">System</div>
+            <div class="nav-item px-6 py-3 cursor-pointer flex items-center gap-3 text-sm" data-view="settings" onclick="switchView('settings')">
+                <i data-lucide="settings" class="w-4 h-4"></i> Credentials Vault
+            </div>
+        </nav>
+        <div class="p-4 border-t border-[var(--border-color)]">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-[var(--accent-gold)] flex items-center justify-center text-black font-bold text-xs">JH</div>
+                <div>
+                    <p class="text-sm font-medium">James Harlow</p>
+                    <p class="text-xs text-[var(--text-secondary)]">CEO</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto bg-[var(--bg-primary)] p-8">
+        
+        <!-- DASHBOARD VIEW -->
+        <div id="view-dashboard" class="view-panel">
+            <div class="flex justify-between items-end mb-8">
+                <div>
+                    <h1 class="text-4xl font-bold text-[var(--text-primary)]">System Overview</h1>
+                    <p class="text-[var(--text-secondary)] mt-2">Real-time telemetry for the Elevara outreach machine.</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-sm text-[var(--text-secondary)]">Target Travel Month</p>
+                    <p class="text-xl font-semibold text-[var(--accent-gold)]">October 2025 | NYC</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="glass-card rounded-xl p-6 gold-glow">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-[var(--text-secondary)] text-sm">Qualified Leads</span>
+                        <i data-lucide="users" class="w-5 h-5 text-[var(--accent-gold)]"></i>
+                    </div>
+                    <p id="stat-leads" class="text-3xl font-bold">0</p>
+                    <p class="text-xs text-[var(--success)] mt-2 flex items-center gap-1"><i data-lucide="trending-up" class="w-3 h-3"></i> Ready to export</p>
+                </div>
+                <div class="glass-card rounded-xl p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-[var(--text-secondary)] text-sm">Active Mailboxes</span>
+                        <i data-lucide="inbox" class="w-5 h-5 text-blue-400"></i>
+                    </div>
+                    <p class="text-3xl font-bold">14<span class="text-lg text-[var(--text-secondary)]">/14</span></p>
+                    <div class="progress-bar mt-3"><div id="stat-warmup" class="progress-fill" style="width: 0%"></div></div>
+                    <p class="text-xs text-[var(--text-secondary)] mt-2">Avg Warmup Progress</p>
+                </div>
+                <div class="glass-card rounded-xl p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-[var(--text-secondary)] text-sm">Emails Sent</span>
+                        <i data-lucide="send" class="w-5 h-5 text-purple-400"></i>
+                    </div>
+                    <p id="stat-sent" class="text-3xl font-bold">0</p>
+                    <p class="text-xs text-[var(--text-secondary)] mt-2">Across all sequences</p>
+                </div>
+                <div class="glass-card rounded-xl p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-[var(--text-secondary)] text-sm">Automations Run</span>
+                        <i data-lucide="zap" class="w-5 h-5 text-yellow-400"></i>
+                    </div>
+                    <p id="stat-autos" class="text-3xl font-bold">0</p>
+                    <p class="text-xs text-[var(--text-secondary)] mt-2">Make.com triggers fired</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="glass-card rounded-xl p-6">
+                    <h3 class="text-lg font-semibold mb-4 text-[var(--accent-gold)]">Lookalike Reference Standards</h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-[var(--bg-primary)] rounded-lg p-3 text-sm border border-[var(--border-color)]">Zaha Hadid Architects</div>
+                        <div class="bg-[var(--bg-primary)] rounded-lg p-3 text-sm border border-[var(--border-color)]">Gensler</div>
+                        <div class="bg-[var(--bg-primary)] rounded-lg p-3 text-sm border border-[var(--border-color)]">HOK</div>
+                        <div class="bg-[var(--bg-primary)] rounded-lg p-3 text-sm border border-[var(--border-color)]">SOM</div>
+                        <div class="bg-[var(--bg-primary)] rounded-lg p-3 text-sm border border-[var(--border-color)]">Foster + Partners</div>
+                        <div class="bg-[var(--bg-primary)] rounded-lg p-3 text-sm border border-[var(--border-color)]">Snohetta</div>
+                        <div class="bg-[var(--bg-primary)] rounded-lg p-3 text-sm border border-[var(--border-color)]">BIG</div>
+                        <div class="bg-[var(--bg-primary)] rounded-lg p-3 text-sm border border-[var(--border-color)]">Rockwell Group</div>
+                        <div class="bg-[var(--bg-primary)] rounded-lg p-3 text-sm border border-[var(--border-color)]">Yabu Pushelberg</div>
+                        <div class="bg-[var(--bg-primary)] rounded-lg p-3 text-sm border border-[var(--border-color)]">Clodagh Design</div>
+                    </div>
+                </div>
+                <div class="glass-card rounded-xl p-6">
+                    <h3 class="text-lg font-semibold mb-4 text-[var(--accent-gold)]">System Activity Log</h3>
+                    <div id="activity-log" class="h-48 overflow-y-auto space-y-2 text-sm">
+                        <p class="text-[var(--text-secondary)] italic">System idle. Begin by processing data in the Data Engine.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CLAY DATA ENGINE VIEW -->
+        <div id="view-clay" class="view-panel hidden">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h1 class="text-3xl font-bold">Data Intelligence Engine</h1>
+                    <p class="text-[var(--text-secondary)] mt-1">Simulated Clay workspace: Scrape -> Score -> Qualify -> Enrich</p>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="runScraping()" class="btn-primary px-5 py-2.5 rounded-lg text-sm flex items-center gap-2">
+                        <i data-lucide="download-cloud" class="w-4 h-4"></i> 1. Scrape Leads
+                    </button>
+                    <button onclick="runScoring()" class="btn-secondary px-5 py-2.5 rounded-lg text-sm flex items-center gap-2">
+                        <i data-lucide="brain" class="w-4 h-4"></i> 2. AI Score & Qualify
+                    </button>
+                    <button onclick="runEnrichment()" class="btn-secondary px-5 py-2.5 rounded-lg text-sm flex items-center gap-2">
+                        <i data-lucide="mail-search" class="w-4 h-4"></i> 3. Waterfall Enrich
+                    </button>
+                    <button onclick="runIcebreakers()" class="btn-secondary px-5 py-2.5 rounded-lg text-sm flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i> 4. Generate Icebreakers
+                    </button>
+                    <button onclick="exportToInstantly()" class="btn-primary px-5 py-2.5 rounded-lg text-sm flex items-center gap-2">
+                        <i data-lucide="upload-cloud" class="w-4 h-4"></i> 5. Export to Instantly
+                    </button>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-xl overflow-hidden">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="border-b border-[var(--border-color)] bg-[var(--bg-secondary)]">
+                            <th class="px-4 py-3 text-xs text-[var(--text-secondary)] uppercase tracking-wider">Company</th>
+                            <th class="px-4 py-3 text-xs text-[var(--text-secondary)] uppercase tracking-wider">Contact</th>
+                            <th class="px-4 py-3 text-xs text-[var(--text-secondary)] uppercase tracking-wider">Title</th>
+                            <th class="px-4 py-3 text-xs text-[var(--text-secondary)] uppercase tracking-wider">Luxury Score</th>
+                            <th class="px-4 py-3 text-xs text-[var(--text-secondary)] uppercase tracking-wider">Visual Qual</th>
+                            <th class="px-4 py-3 text-xs text-[var(--text-secondary)] uppercase tracking-wider">Email (Valid)</th>
+                            <th class="px-4 py-3 text-xs text-[var(--text-secondary)] uppercase tracking-wider">Hyper-Personalized Icebreaker</th>
+                        </tr>
+                    </thead>
+                    <tbody id="clay-table-body">
+                        <tr>
+                            <td colspan="7" class="px-4 py-12 text-center text-[var(--text-secondary)]">
+                                Click "Scrape Leads" to populate the table from targeted sources.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- INSTANTLY OUTREACH VIEW -->
+        <div id="view-instantly" class="view-panel hidden">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h1 class="text-3xl font-bold">Email Infrastructure & Outreach</h1>
+                    <p class="text-[var(--text-secondary)] mt-1">Domain matrix, warmup simulation, and sequence deployment.</p>
+                </div>
+                <button id="btn-launch-campaign" onclick="launchCampaign()" class="btn-primary px-6 py-2.5 rounded-lg text-sm flex items-center gap-2 opacity-50 pointer-events-none">
+                    <i data-lucide="rocket" class="w-4 h-4"></i> Launch Q4 Campaign
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                <div class="glass-card rounded-xl p-6 lg:col-span-2">
+                    <h3 class="text-lg font-semibold mb-4 text-[var(--accent-gold)]">Domain & Mailbox Matrix (14 Accounts)</h3>
+                    <div class="grid grid-cols-2 gap-3" id="mailbox-grid">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+                <div class="glass-card rounded-xl p-6">
+                    <h3 class="text-lg font-semibold mb-4 text-[var(--accent-gold)]">Sequence: Luxury Firms Q4</h3>
+                    <div class="space-y-3">
+                        <div class="border border-[var(--border-color)] rounded-lg p-3">
+                            <p class="text-xs text-[var(--text-secondary)]">DAY 1</p>
+                            <p class="text-sm font-medium">Quick thought on {{company}}</p>
+                            <p class="text-xs text-[var(--text-secondary)] mt-1 truncate">Hyper-personalized icebreaker + Elevara intro...</p>
+                        </div>
+                        <div class="border border-[var(--border-color)] rounded-lg p-3">
+                            <p class="text-xs text-[var(--text-secondary)]">DAY 4</p>
+                            <p class="text-sm font-medium">Re: Quick thought...</p>
+                            <p class="text-xs text-[var(--text-secondary)] mt-1 truncate">Bump + Tribeca/Mayfair case study social proof...</p>
+                        </div>
+                        <div class="border border-[var(--border-color)] rounded-lg p-3">
+                            <p class="text-xs text-[var(--text-secondary)]">DAY 9</p>
+                            <p class="text-sm font-medium">One last thought</p>
+                            <p class="text-xs text-[var(--text-secondary)] mt-1 truncate">Soft break-up + physical sample kit offer...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="glass-card rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 text-[var(--accent-gold)]">Imported Campaign Leads</h3>
+                <div id="instantly-leads-container" class="text-sm text-[var(--text-secondary)]">
+                    No leads imported yet. Process and export leads from the Data Engine.
+                </div>
+            </div>
+        </div>
+
+        <!-- MAKE.COM AUTOMATIONS VIEW -->
+        <div id="view-automations" class="view-panel hidden">
+            <div class="mb-6">
+                <h1 class="text-3xl font-bold">Automation Logic Simulator</h1>
+                <p class="text-[var(--text-secondary)] mt-1">Test the Make.com scenarios by sending mock replies to James.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="glass-card rounded-xl p-6 h-[600px] flex flex-col">
+                    <h3 class="text-lg font-semibold mb-4 text-[var(--accent-gold)]">Mock Inbox (james@elevarastudio.com)</h3>
+                    <div id="mock-inbox" class="flex-1 overflow-y-auto space-y-3 mb-4 pr-2">
+                        <!-- Mock emails will appear here -->
+                    </div>
+                    <div class="border-t border-[var(--border-color)] pt-4">
+                        <p class="text-xs text-[var(--text-secondary)] mb-2">Simulate an incoming reply:</p>
+                        <div class="flex gap-2">
+                            <select id="mock-sender" class="bg-[var(--bg-primary)] border border-[var(--border-color)] text-sm rounded-lg px-3 py-2 flex-1">
+                                <option value="Sarah Jenkins">Sarah Jenkins (Atelier Lumière)</option>
+                                <option value="Marcus Thorne">Marcus Thorne (Vantage Interiors)</option>
+                                <option value="Elena Rostova">Elena Rostova (Stone & Chisel)</option>
+                            </select>
+                        </div>
+                        <textarea id="mock-email-body" class="w-full mt-2 bg-[var(--bg-primary)] border border-[var(--border-color)] text-sm rounded-lg p-3 h-20 resize-none focus:outline-none focus:border-[var(--accent-gold)]" placeholder='Type "send me a sample to 123 Main St" or "let\'s meet in October"'></textarea>
+                        <button onclick="processMockEmail()" class="btn-primary w-full mt-2 py-2.5 rounded-lg text-sm">Send Mock Email</button>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-xl p-6 h-[600px] flex flex-col">
+                    <h3 class="text-lg font-semibold mb-4 text-[var(--accent-gold)]">Make.com Execution Log</h3>
+                    <div id="make-log" class="flex-1 overflow-y-auto space-y-4 font-mono text-xs">
+                        <div class="text-[var(--text-secondary)] italic">Waiting for trigger...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SETTINGS VIEW -->
+        <div id="view-settings" class="view-panel hidden">
+            <div class="mb-6">
+                <h1 class="text-3xl font-bold">Credentials & Configuration Vault</h1>
+                <p class="text-[var(--text-secondary)] mt-1">Secure storage for API keys and endpoints. Data persists in local state.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="glass-card rounded-xl p-6 space-y-4">
+                    <h3 class="font-semibold text-[var(--accent-gold)] border-b border-[var(--border-color)] pb-2">Data Enrichment APIs</h3>
+                    <div><label class="text-xs text-[var(--text-secondary)]">Apollo.io API Key</label><input type="password" class="w-full mt-1 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded px-3 py-2 text-sm" value="sk-apollo-xxxx-xxxx"></div>
+                    <div><label class="text-xs text-[var(--text-secondary)]">Hunter.io API Key</label><input type="password" class="w-full mt-1 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded px-3 py-2 text-sm" value="sk-hunter-xxxx-xxxx"></div>
+                    <div><label class="text-xs text-[var(--text-secondary)]">Dropcontact API Key</label><input type="password" class="w-full mt-1 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded px-3 py-2 text-sm" value="sk-drop-xxxx-xxxx"></div>
+                    <div><label class="text-xs text-[var(--text-secondary)]">NeverBounce API Key</label><input type="password" class="w-full mt-1 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded px-3 py-2 text-sm" value="sk-nb-xxxx-xxxx"></div>
+                </div>
+                <div class="glass-card rounded-xl p-6 space-y-4">
+                    <h3 class="font-semibold text-[var(--accent-gold)] border-b border-[var(--border-color)] pb-2">Automation & AI</h3>
+                    <div><label class="text-xs text-[var(--text-secondary)]">OpenAI API Key (GPT-4o)</label><input type="password" class="w-full mt-1 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded px-3 py-2 text-sm" value="sk-proj-xxxx-xxxx"></div>
+                    <div><label class="text-xs text-[var(--text-secondary)]">Browserless API Key</label><input type="password" class="w-full mt-1 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded px-3 py-2 text-sm" value="sk-browser-xxxx-xxxx"></div>
+                    <div><label class="text-xs text-[var(--text-secondary)]">Instantly.ai API Key</label><input type="password" class="w-full mt-1 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded px-3 py-2 text-sm" value="sk-inst-xxxx-xxxx"></div>
+                    <div><label class="text-xs text-[var(--text-secondary)]">Make.com Webhook URL</label><input type="text" class="w-full mt-1 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded px-3 py-2 text-sm" value="https://hook.make.com/xxxx-xxxx"></div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // --- STATE MANAGEMENT ---
+        const state = {
+            leads: [],
+            exportedLeads: [],
+            campaignLaunched: false,
+            automationsRun: 0,
+            warmupProgress: 0
+        };
+
+        // --- MOCK DATA ---
+        const mockFirms = [
+            { name: "Atelier Lumière", website: "atelierlumiere.com", loc: "New York", proj: "The Greenwich Penthouse featuring bespoke Calacatta marble walls", contact: "Sarah Jenkins", title: "Principal Director" },
+            { name: "Vantage Interiors", website: "vantageinteriors.com", loc: "Los Angeles", proj: "Rodeo Drive flagship retail space with custom brass millwork", contact: "Marcus Thorne", title: "Design Director" },
+            { name: "Stone & Chisel Studio", website: "stonechisel.co", loc: "Miami", proj: "Starwood luxury boutique hotel pool deck using custom terrazzo", contact: "Elena Rostova", title: "Founding Partner" },
+            { name: "Hudson & Grey", website: "hudsongrey.com", loc: "Chicago", proj: "Lincoln Park mega-mansion with hand-selected stone cladding", contact: "David Chen", title: "Senior Associate" },
+            { name: "Opus Design Group", website: "opusdesign.co.uk", loc: "London", proj: "Mayfair private members club featuring honed limestone", contact: "Arabella Sterling", title: "Creative Director" },
+            { name: "Midnight Architecture", website: "midnightarch.com", loc: "New York", proj: "Tribeca loft conversion with minimalist dark stone palettes", contact: "Julian Vance", title: "Head of Interiors" },
+            { name: "Aura Spaces", website: "auraspaces.com", loc: "Los Angeles", proj: "Malibu cliffside residence utilizing monolithic stone slabs", contact: "Samantha Hayes", title: "Principal" },
+            { name: "Forma Studio", website: "formastudio.it", loc: "Miami", proj: "Wynwood luxury condominiums with integrated terrazzo flooring", contact: "Luca Moretti", title: "Lead Architect" },
+            { name: "The Bespoke Room", website: "bespokeroom.co.uk", loc: "London", proj: "Knightsbridge townhouse with rare Portuguese quartzite", contact: "Oliver Pendelton", title: "Director" },
+            { name: "Apex Building Co", website: "apexbuilding.com", loc: "Chicago", proj: "Corporate HQ for Fortune 500 featuring premium metal cladding", contact: "Rachel Kim", title: "VP Design" },
+            { name: "CheapInteriorz", website: "cheapint.com", loc: "Ohio", proj: "Budget-friendly apartment complex laminates", contact: "John Doe", title: "Salesguy" },
+            { name: "Basic Builders", website: "basicbuilders.com", loc: "Texas", proj: "Suburban tract housing standard drywall", contact: "Mike Smith", title: "Foreman" }
+        ];
+
+        const icebreakers = [
+            "The interplay of light on the Calacatta marble in your Greenwich project is exceptional; it takes real confidence to let the material dictate the spatial flow like that.",
+            "Your approach to the Rodeo Drive flagship proves that custom brass millwork can still feel contemporary rather than overly traditional when paired with clean lines.",
+            "The way you integrated custom terrazzo into the pool deck at the Starwood property sets a new standard for hospitality surfacing in Miami.",
+            "Using monolithic stone slabs in the Malibu residence was a bold move that completely anchors the home to the landscape.",
+            "The rare Portuguese quartzite selection in the Knightsbridge townhouse shows a meticulous eye for material sourcing that most firms overlook."
+        ];
+
+        // --- UTILITY FUNCTIONS ---
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function addLog(text) {
+            const log = document.getElementById('activity-log');
+            const time = new Date().toLocaleTimeString();
+            const p = document.createElement('p');
+            p.innerHTML = `<span class="text-[var(--text-secondary)]">[${time}]</span> ${text}`;
+            log.prepend(p);
+        }
+
+        function switchView(viewId) {
+            document.querySelectorAll('.view-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`view-${viewId}`).classList.remove('hidden');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.querySelector(`.nav-item[data-view="${viewId}"]`).classList.add('active');
+            lucide.createIcons();
+        }
+
+        // --- PHASE 1: CLAY LOGIC ---
+        function renderClayTable() {
+            const tbody = document.getElementById('clay-table-body');
+            if (state.leads.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-12 text-center text-[var(--text-secondary)]">Click "Scrape Leads" to populate the table from targeted sources.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = state.leads.map(l => `
+                <tr class="table-row text-sm">
+                    <td class="px-4 py-3 font-medium">${l.name} <span class="text-xs text-[var(--text-secondary)]">(${l.loc})</span></td>
+                    <td class="px-4 py-3">${l.contact || '<span class="text-[var(--text-secondary)]">N/A</span>'}</td>
+                    <td class="px-4 py-3 text-[var(--text-secondary)]">${l.title || 'N/A'}</td>
+                    <td class="px-4 py-3">
+                        ${l.score ? `<span class="px-2 py-1 rounded text-xs font-bold ${l.score >= 7 ? 'bg-green-900/50 text-green-400' : 'bg-red-900/50 text-red-400'}">${l.score}/10</span>` : '<span class="text-[var(--text-secondary)]">--</span>'}
+                    </td>
+                    <td class="px-4 py-3">
+                        ${l.qual ? `<span class="px-2 py-1 rounded text-xs font-bold ${l.qual === 'PASS' ? 'bg-green-900/50 text-green-400' : 'bg-red-900/50 text-red-400'}">${l.qual}</span>` : '<span class="text-[var(--text-secondary)]">--</span>'}
+                    </td>
+                    <td class="px-4 py-3 font-mono text-xs ${l.emailValid ? 'text-green-400' : 'text-[var(--text-secondary)]'}">${l.email || '--'}</td>
+                    <td class="px-4 py-3 text-xs text-[var(--text-secondary)] max-w-xs truncate" title="${l.icebreaker || ''}">${l.icebreaker || '--'}</td>
+                </tr>
+            `).join('');
+        }
+
+        function runScraping() {
+            showToast('Executing LinkedIn, Maps, and Directory scrapers...', 'info');
+            addLog('Clay: Initiating multi-source scrape...');
+            state.leads = mockFirms.map(f => ({...f, score: null, qual: null, email: null, emailValid: false, icebreaker: null}));
+            setTimeout(() => {
+                renderClayTable();
+                document.getElementById('stat-leads').textContent = state.leads.length;
+                showToast(`Scraped ${state.leads.length} raw leads.`, 'success');
+                addLog(`Clay: Found ${state.leads.length} potential firms.`);
+            }, 1500);
+        }
+
+        function runScoring() {
+            if(state.leads.length === 0) return showToast('Scrape leads first.', 'warn');
+            showToast('Running AI Lookalike Modeling & Visual Qual...', 'info');
+            addLog('Clay: AI analyzing against Gold Standards (Zaha Hadid, Gensler, etc.)...');
+            
+            setTimeout(() => {
+                state.leads = state.leads.map(l => {
+                    let score = 0;
+                    let qual = 'FAIL';
+                    if (l.name === 'CheapInteriorz' || l.name === 'Basic Builders') {
+                        score = 2; qual = 'FAIL';
+                    } else {
+                        score = Math.floor(Math.random() * 3) + 8; // 8, 9, or 10
+                        qual = 'PASS';
+                    }
+                    return {...l, score, qual};
+                });
+                
+                // Filter logic
+                state.leads = state.leads.filter(l => l.score >= 7 && l.qual === 'PASS');
+                renderClayTable();
+                document.getElementById('stat-leads').textContent = state.leads.length;
+                showToast(`${state.leads.length} leads passed AI qualification (Score >= 7, Visual = PASS).`, 'success');
+                addLog(`Clay: Filtered to ${state.leads.length} ultra-qualified luxury leads.`);
+            }, 2000);
+        }
+
+        function runEnrichment() {
+            if(state.leads.length === 0 || !state.leads[0].score) return showToast('Score leads first.', 'warn');
+            showToast('Executing Waterfall Enrichment (People -> Hunter -> Drop -> Apollo)...', 'info');
+            addLog('Clay: Running Waterfall Email Enrichment & ZeroBounce validation...');
+            
+            setTimeout(() => {
+                state.leads = state.leads.map(l => {
+                    const fname = l.contact.split(' ')[0].toLowerCase();
+                    const lname = l.contact.split(' ')[1].toLowerCase();
+                    const domain = l.website;
+                    const email = `${fname}.${lname}@${domain}`;
+                    return {...l, email, emailValid: true};
+                });
+                renderClayTable();
+                showToast('Waterfall complete. 100% valid emails found.', 'success');
+                addLog('Clay: All emails validated successfully.');
+            }, 2500);
+        }
+
+        function runIcebreakers() {
+            if(!state.leads[0].emailValid) return showToast('Enrich emails first.', 'warn');
+            showToast('Generating hyper-personalized icebreakers via GPT-4o...', 'info');
+            addLog('Clay: GPT-4o writing peer-to-peer icebreakers based on portfolio analysis...');
+            
+            setTimeout(() => {
+                state.leads = state.leads.map((l, i) => {
+                    return {...l, icebreaker: icebreakers[i % icebreakers.length]};
+                });
+                renderClayTable();
+                showToast('Icebreakers generated.', 'success');
+                addLog('Clay: Icebreaker generation complete.');
+            }, 2000);
+        }
+
+        function exportToInstantly() {
+            if(!state.leads[0].icebreaker) return showToast('Generate icebreakers first.', 'warn');
+            state.exportedLeads = [...state.leads];
+            showToast(`${state.exportedLeads.length} leads exported to Instantly Campaign Queue.`, 'success');
+            addLog(`System: ${state.exportedLeads.length} leads moved to Instantly.`);
+            renderInstantlyLeads();
+            document.getElementById('btn-launch-campaign').classList.remove('opacity-50', 'pointer-events-none');
+        }
+
+        // --- PHASE 2: INSTANTLY LOGIC ---
+        function renderMailboxes() {
+            const grid = document.getElementById('mailbox-grid');
+            const domains = ['elevara-studio.com', 'elevara-outreach.com', 'hello-elevara.com', 'elevara-partners.com', 'elevara-connect.com', 'studio-elevara.com', 'outreach-elevara.com'];
+            let html = '';
+            domains.forEach(d => {
+                html += `
+                    <div class="bg-[var(--bg-primary)] rounded-lg p-3 border border-[var(--border-color)]">
+                        <p class="text-xs font-mono text-[var(--accent-gold)] truncate">${d}</p>
+                        <div class="flex gap-2 mt-2">
+                            <div class="flex-1 bg-[var(--bg-secondary)] rounded p-1.5 text-xs text-center">j.h@</div>
+                            <div class="flex-1 bg-[var(--bg-secondary)] rounded p-1.5 text-xs text-center">jh@</div>
+                        </div>
+                        <div class="progress-bar mt-2"><div class="progress-fill mailbox-progress" style="width: ${state.warmupProgress}%"></div></div>
+                        <p class="text-[10px] text-[var(--text-secondary)] mt-1 text-right">${state.warmupProgress}% Warmed</p>
+                    </div>
+                `;
+            });
+            grid.innerHTML = html;
+        }
+
+        function renderInstantlyLeads() {
+            const container = document.getElementById('instantly-leads-container');
+            if(state.exportedLeads.length === 0) return;
+            container.innerHTML = `<table class="w-full text-left"><thead><tr class="border-b border-[var(--border-color)] text-[var(--text-secondary)]"><th class="pb-2 text-xs">Contact</th><th class="pb-2 text-xs">Email</th><th class="pb-2 text-xs">Status</th></tr></thead><tbody>
+            ${state.exportedLeads.map(l => `<tr class="table-row"><td class="py-2 pr-4">${l.contact}</td><td class="py-2 pr-4 font-mono text-xs">${l.email}</td><td class="py-2"><span class="px-2 py-0.5 rounded text-xs ${state.campaignLaunched ? 'bg-blue-900/50 text-blue-400' : 'bg-gray-800 text-gray-400'}">${state.campaignLaunched ? 'Queued/Sending' : 'Staged'}</span></td></tr>`).join('')}
+            </tbody></table>`;
+        }
+
+        function launchCampaign() {
+            if(state.exportedLeads.length === 0) return;
+            state.campaignLaunched = true;
+            document.getElementById('stat-sent').textContent = state.exportedLeads.length;
+            showToast('Campaign "Elevara Luxury Firms Q4" is now LIVE.', 'success');
+            addLog(`Instantly: Campaign launched. Sending Email 1 to ${state.exportedLeads.length} leads across 14 mailboxes.`);
+            renderInstantlyLeads();
+            
+            // Auto-populate mock inbox based on exported leads
+            const inbox = document.getElementById('mock-inbox');
+            inbox.innerHTML = `
+                <div class="bg-[var(--bg-primary)] rounded-lg p-3 border border-[var(--border-color)]">
+                    <div class="flex justify-between text-xs text-[var(--text-secondary)] mb-1"><span>Sarah Jenkins</span><span>Just now</span></div>
+                    <p class="text-sm font-medium">Re: Quick thought on Atelier Lumière</p>
+                    <p class="text-xs text-[var(--text-secondary)] mt-1 truncate">The marble work is stunning. Would love to see a sample kit sent to our studio at 450 Park Avenue, NYC 10022.</p>
+                </div>
+            `;
+        }
+
+        // --- PHASE 3: MAKE.COM LOGIC ---
+        function processMockEmail() {
+            const body = document.getElementById('mock-email-body').value;
+            const sender = document.getElementById('mock-sender').value;
+            if(!body) return;
+
+            const makeLog = document.getElementById('make-log');
+            const inbox = document.getElementById('mock-inbox');
+            
+            // Add to inbox UI
+            inbox.innerHTML = `
+                <div class="bg-[var(--bg-primary)] rounded-lg p-3 border border-blue-500/30">
+                    <div class="flex justify-between text-xs text-blue-400 mb-1"><span>${sender}</span><span>Just now</span></div>
+                    <p class="text-sm font-medium">Incoming Reply</p>
+                    <p class="text-xs text-[var(--text-secondary)] mt-1">"${body}"</p>
+                </div>
+            ` + inbox.innerHTML;
+
+            makeLog.innerHTML = `<div class="text-blue-400 font-bold mb-2">--- NEW TRIGGER ---</div>
+            <div class="text-[var(--text-secondary)]">> Gmail Watch triggered. From: ${sender}. Body: "${body}"</div>` + makeLog.innerHTML;
+
+            state.automationsRun++;
+            document.getElementById('stat-autos').textContent = state.automationsRun;
+
+            const isSample = /sample|samples|send me|material kit|swatch|would love to see|can you send/i.test(body);
+            const isMeeting = /interested|let's connect|let us connect|happy to chat|sure|yes|sounds good|book|calendar|meeting|call/i.test(body);
+
+            if (isSample) {
+                simulateSampleScenario(sender, body, makeLog);
+            } else if (isMeeting) {
+                simulateMeetingScenario(sender, body, makeLog);
+            } else {
+                makeLog.innerHTML = `<div class="text-yellow-400 mt-2">> Intent unclear. No automation triggered.</div>` + makeLog.innerHTML;
+            }
+            
+            document.getElementById('mock-email-body').value = '';
+            addLog(`Make: Scenario triggered by ${sender}.`);
+        }
+
+        function simulateSampleScenario(sender, body, log) {
+            log.innerHTML = `<div class="text-yellow-400 mt-2">> Filter: "Sample Request" matched (Regex True)</div>` + log.innerHTML;
+            
+            setTimeout(() => {
+                log.innerHTML = `<div class="text-purple-400 mt-1">> OpenAI GPT-4o invoked. Prompt: "Extract shipping address..."</div>
+                <div class="text-green-400 mt-1">> GPT Output: "450 Park Avenue, NYC 10022"</div>
+                <div class="text-green-400 mt-1">> Condition: Address FOUND = TRUE</div>` + log.innerHTML;
+            }, 800);
+
+            setTimeout(() => {
+                log.innerHTML = `<div class="text-blue-400 mt-1 font-bold">> ACTION: Google Sheets (Add Row)</div>
+                <div class="text-[var(--text-secondary)]">> Added to "Elevara Sample Requests" | Status: Pending</div>
+                <div class="text-blue-400 mt-1 font-bold">> ACTION: Gmail (Send)</div>
+                <div class="text-[var(--text-secondary)]">> To: ops@elevarastudio.com | Subject: New Sample Request from ${sender}</div>
+                <div class="text-blue-400 mt-1 font-bold">> ACTION: Gmail (Reply)</div>
+                <div class="text-green-300 mt-1">> Sent to ${sender}: "Thank you for your interest. I have passed your details to our studio team and they will have a sample kit on its way..."</div>` + log.innerHTML;
+                showToast('Scenario 1 (Sample Request) executed successfully.', 'success');
+            }, 2000);
+        }
+
+        function simulateMeetingScenario(sender, body, log) {
+            log.innerHTML = `<div class="text-yellow-400 mt-2">> Filter: "Meeting Interest" matched (Regex True)</div>` + log.innerHTML;
+            
+            setTimeout(() => {
+                log.innerHTML = `<div class="text-purple-400 mt-1">> OpenAI GPT-4o invoked. Prompt: "Determine genuine interest..."</div>
+                <div class="text-green-400 mt-1">> GPT Output: YES</div>` + log.innerHTML;
+            }, 800);
+
+            setTimeout(() => {
+                log.innerHTML = `<div class="text-blue-400 mt-1 font-bold">> ACTION: Google Calendar API</div>
+                <div class="text-[var(--text-secondary)]">> Fetched Free Slots for james@elevarastudio.com (Oct 2025)</div>
+                <div class="text-[var(--text-secondary)]">> Slots: Oct 14 @ 10 AM, Oct 16 @ 2 PM, Oct 22 @ 11 AM</div>
+                <div class="text-blue-400 mt-1 font-bold">> ACTION: Google Sheets (Add Row)</div>
+                <div class="text-[var(--text-secondary)]">> Added to "Elevara Interested Leads" | Status: Meeting Proposed</div>
+                <div class="text-blue-400 mt-1 font-bold">> ACTION: Gmail (Reply)</div>
+                <div class="text-green-300 mt-1">> Sent to ${sender}: "Great to hear from you. Here are a few times that work well for a quick call in October: Oct 14 @ 10 AM..."</div>` + log.innerHTML;
+                showToast('Scenario 2 (Meeting Handler) executed successfully.', 'success');
+            }, 2000);
+        }
+
+        // --- INITIALIZATION & WARMUP SIMULATION ---
+        function init() {
+            lucide.createIcons();
+            renderMailboxes();
+            renderClayTable();
+
+            // Simulate mailbox warmup increasing over time
+            setInterval(() => {
+                if (state.warmupProgress < 100) {
+                    state.warmupProgress += 1; // Takes ~100 seconds to reach 100% in demo
+                    document.querySelectorAll('.mailbox-progress').forEach(el => el.style.width = `${state.warmupProgress}%`);
+                    document.querySelectorAll('.mailbox-progress').forEach(el => el.nextElementSibling.textContent = `${state.warmupProgress}% Warmed`);
+                    document.getElementById('stat-warmup').style.width = `${state.warmupProgress}%`;
+                }
+            }, 1000);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
